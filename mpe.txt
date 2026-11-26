@@ -1,0 +1,55 @@
+Vision globale de l'application :
+
+Ma Petite Entreprise :
+Dashboard
+│
+├── CRM
+│   ├── Clients
+│   └── Fournisseurs
+│
+├── Ventes
+│   ├── Devis
+│   ├── Factures
+│   └── Paiements
+│
+├── Catalogue
+│   └── Produits / Services
+│
+├── Suivi d'activité
+│   ├── Tâches
+│   ├── Agenda
+│   └── Notifications
+│
+├── Documents
+│
+├── Rapports
+│   ├── Chiffre d'affaires
+│   ├── Dépenses
+│   ├── Bénéfice
+│   └── TVA
+│
+└── Administration
+    ├── Utilisateurs
+    ├── Corbeille
+    ├── Logs
+    ├── Sauvegardes
+    └── Paramètres
+
+
+Avec dans le dashboard :
+
+- CA du mois
+- Dépenses du mois
+- Factures impayées
+- Devis en attente
+- Tâches à faire
+- Dernières actions
+
+
+Requirements :
+- Tables innoDb
+- Architecture MVP complète
+- soft delete
+
+A prévoir:
+- génération de PDF
