@@ -1,0 +1,14 @@
+/config/config.php
+/.env
+
+# Local and generated data
+/storage/backups/
+/storage/logs/
+/storage/temp/
+/storage/exports/
+
+# Database exports and archives
+/if0_*.sql
+*.sql.zip
+*.dump
+*.bak

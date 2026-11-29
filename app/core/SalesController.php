@@ -49,13 +49,14 @@ abstract class SalesController extends Controller
             $where[] = "(t.numero LIKE ? OR c.societe LIKE ? OR c.nom LIKE ? OR c.prenom LIKE ?)";
             array_push($params, ...array_fill(0, 4, "%$q%"));
         }
-        if (($s = $this->get('statut')) && isset($this->statuses[$s])) {
-            $group = $this->filterGroups[$s] ?? [$s];
+        $status = (string) $this->get('statut', '');
+        if ($status !== '' && isset($this->statuses[$status])) {
+            $group = $this->filterGroups[$status] ?? [$status];
             $where[] = 't.statut IN (' . implode(',', array_fill(0, count($group), '?')) . ')';
             array_push($params, ...$group);
         }
-        if (isset($this->extraFilters[$this->get('statut')])) {
-            $where[] = $this->extraFilters[$this->get('statut')][1];
+        if (isset($this->extraFilters[$status])) {
+            $where[] = $this->extraFilters[$status][1];
         }
         if ($cid = (int) $this->get('client_id')) {
             $where[] = 't.client_id = ?';
