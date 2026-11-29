@@ -1,4 +1,4 @@
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/jbo6001/gestion.v-dev.be/
+    - export DEPLOYPATH=/home/jibo6001/gestion.v-dev.be/
     - /bin/cp -R * $DEPLOYPATH
