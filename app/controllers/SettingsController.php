@@ -92,6 +92,7 @@ class SettingsController extends Controller
                 if ($k === 'smtp_pass' && $v === '') {
                     continue;
                 }
+
                 $st->execute([$k, $v]);
             }
             Logger::log('paramètres', 'modification', 'email');
@@ -103,6 +104,37 @@ class SettingsController extends Controller
             $values[$k] = setting($k);
         }
         $this->render('admin/settings_mail', ['values' => $values, 'hasPass' => $values['smtp_pass'] !== '']);
+    }
+
+    public function backupAction(): void
+    {
+        $values = AutomaticBackup::settings();
+        $errors = [];
+        if ($this->isPost()) {
+            foreach (['backup_enabled', 'backup_frequency', 'backup_time', 'backup_retention'] as $key) {
+                $value = $this->post($key, $key === 'backup_enabled' ? '0' : '');
+                $values[$key] = is_string($value) ? trim($value) : '';
+            }
+            $errors = AutomaticBackup::validate($values);
+            if (!$errors) {
+                $pdo = Database::pdo();
+                $pdo->beginTransaction();
+                try {
+                    $st = $pdo->prepare('INSERT INTO settings (cle_parametre, valeur) VALUES (?, ?) ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)');
+                    foreach (['backup_enabled', 'backup_frequency', 'backup_time', 'backup_retention'] as $key) {
+                        $st->execute([$key, $values[$key]]);
+                    }
+                    $pdo->commit();
+                } catch (Throwable $e) {
+                    $pdo->rollBack();
+                    throw $e;
+                }
+                Logger::log('paramètres', 'modification', 'sauvegardes automatiques');
+                flash('success', 'Paramètres de sauvegarde enregistrés.');
+                $this->redirect('settings/backup');
+            }
+        }
+        $this->render('admin/settings_backup', ['values' => $values, 'errors' => $errors]);
     }
 
     public function mailtestAction(): void

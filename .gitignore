@@ -4,6 +4,7 @@
 # Local and generated data
 /storage/backups/
 /storage/logs/
+/storage/backup.log
 /storage/temp/
 /storage/exports/
 

@@ -65,21 +65,33 @@ Pour un rappel, chargez le modèle avant de modifier le message. Le corps des ra
 Sur une facture non soldée dont l'échéance est passée et dont le statut est envoyée, partielle ou impayée, utiliser **Préparer un rappel**. Le message est modifiable et peut être imprimé ou envoyé par email avec la facture PDF en pièce jointe. Le rappel indique les paiements reçus et le solde à la préparation ; vérifiez-les avant tout envoi ou impression. L'envoi réussi apparaît dans l'historique, mais pas l'impression. La facture et son statut ne sont pas modifiés.
 
 Des frais de 2 % du solde peuvent être ajoutés au rappel en cochant explicitement la case. Vérifiez au préalable les conditions contractuelles et la réglementation applicable, notamment pour les particuliers et le premier rappel : le logiciel ne vérifie pas leur légalité. Ces frais ne sont pas enregistrés dans la facture, ne sont pas suivis dans les paiements et ne s'ajoutent pas automatiquement aux rappels suivants. Lorsque la case est cochée, le QR est retiré du PDF joint car il ne couvre que le solde de la facture. Aucun intérêt n'est calculé.
-# Sauvegardes automatiques
+## Sauvegardes automatiques
+
+Dans **Paramètres → Sauvegardes automatiques**, l'administrateur peut activer
+ou désactiver les sauvegardes, choisir une fréquence quotidienne, hebdomadaire
+(lundi) ou mensuelle (premier jour), l'heure et le nombre de fichiers à
+conserver (1 à 1000). Par défaut elles sont activées chaque jour à 02:00 et
+30 fichiers sont conservés. Le fuseau horaire est celui de l'application.
+La limite s'applique aussi aux sauvegardes manuelles ; les plus anciens fichiers
+sont supprimés après une création réussie.
 
 Le script `scripts/backup.php` exporte la structure et les données MySQL dans
-`storage/backups`. Les 30 dernières sauvegardes sont conservées par défaut ;
-la valeur peut être modifiée avec `backup.retention` dans `config/config.php`.
-Les fichiers de
-`storage/documents` ne sont pas inclus.
+`storage/backups`. Les fichiers de `storage/documents` ne sont pas inclus :
+sauvegardez-les séparément. Conservez également une copie hors du serveur et
+vérifiez régulièrement la restauration.
 
 Sur un serveur Linux, ajouter cette ligne à la crontab de l'utilisateur qui
 dispose des droits d'écriture sur `storage/backups` :
 
 ```cron
-0 2 * * * /usr/bin/php /chemin/absolu/vers/mpe/scripts/backup.php >> /chemin/absolu/vers/mpe/storage/backup.log 2>&1
+* * * * * /usr/bin/php /chemin/absolu/vers/mpe/scripts/backup.php >> /chemin/absolu/vers/mpe/storage/backup.log 2>&1
 ```
 
-Cette commande lance une sauvegarde chaque jour à 02:00. Remplacer les deux
-chemins par le chemin absolu réel de l'application. Le dossier
-`storage/backups` est créé automatiquement au premier lancement.
+Remplacer les deux chemins par le chemin absolu réel de l'application et
+`/usr/bin/php` si nécessaire. **Remplacer l'ancienne ligne cron quotidienne**
+par celle-ci : le script vérifie chaque minute si une sauvegarde est due,
+et ne sauvegarde pas à chaque invocation. Une échéance manquée est rattrapée
+au prochain lancement ; une erreur est consignée dans le journal et réessayée.
+Le dossier `storage/backups` est créé au premier lancement. L'onglet ne crée
+pas la tâche cron. Sous Windows, utiliser le Planificateur de tâches pour lancer
+PHP avec le chemin absolu de `scripts/backup.php` chaque minute.

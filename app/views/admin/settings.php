@@ -2,6 +2,7 @@
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item"><a class="nav-link active" href="<?= e(url('settings')) ?>">Société</a></li>
     <li class="nav-item"><a class="nav-link" href="<?= e(url('settings/mail')) ?>">Email (SMTP)</a></li>
+    <li class="nav-item"><a class="nav-link" href="<?= e(url('settings/backup')) ?>">Sauvegardes automatiques</a></li>
 </ul>
 <?php foreach ($errors ?? [] as $error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endforeach; ?>
 <form method="post" enctype="multipart/form-data" class="card shadow-sm" style="max-width:760px"><?= csrf_field() ?>

@@ -8,9 +8,10 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 try {
-    $retention = CONFIG['backup']['retention'] ?? BackupService::DEFAULT_RETENTION;
-    $path = BackupService::create(ROOT . '/storage/backups', (int) $retention);
-    fwrite(STDOUT, sprintf("Sauvegarde créée : %s\n", $path));
+    $path = AutomaticBackup::run(ROOT . '/storage/backups');
+    if ($path !== null) {
+        fwrite(STDOUT, sprintf("Sauvegarde automatique créée : %s\n", $path));
+    }
 } catch (Throwable $e) {
     fwrite(STDERR, "Échec de la sauvegarde : " . $e->getMessage() . "\n");
     error_log($e);

@@ -21,8 +21,8 @@ class BackupsController extends Controller
 
     public function createAction(): void
     {
-        $retention = CONFIG['backup']['retention'] ?? BackupService::DEFAULT_RETENTION;
-        $path = BackupService::create($this->dir(), (int) $retention);
+        $settings = AutomaticBackup::settings();
+        $path = BackupService::create($this->dir(), (int) $settings['backup_retention']);
         $name = basename($path);
         Logger::log('sauvegardes', 'création', $name);
         flash('success', "Sauvegarde $name créée.");
