@@ -1,0 +1,26 @@
+{
+    "id": "./index.php?r=dashboard",
+    "name": "Ma Petite Entreprise",
+    "short_name": "MPE",
+    "description": "Application de gestion de Ma Petite Entreprise",
+    "lang": "fr",
+    "start_url": "./index.php?r=dashboard",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#f8f9fa",
+    "theme_color": "#0d2f56",
+    "icons": [
+        {
+            "src": "assets/images/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "assets/images/logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

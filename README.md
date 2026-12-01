@@ -13,6 +13,7 @@ Sur un hébergement où la base est déjà créée, sélectionner la base dans p
 ## Structure
 - `public/index.php` : contrôleur frontal (`?r=module/action`, ex. `?r=factures/show&id=1`)
 - Apache doit activer `mod_rewrite` et autoriser les fichiers `.htaccess` : les chemins inexistants et les routes inconnues affichent une page HTTP 404. Les liens `?r=...` restent inchangés.
+- L'application est installable comme PWA depuis un navigateur compatible. L'installation et le service worker nécessitent HTTPS (ou `localhost`). Seuls les fichiers statiques et une page hors connexion sont mis en cache ; les pages authentifiées et les données de gestion ne sont jamais disponibles hors ligne.
 - `app/core` : Database, Model, Controller, CrudController, SalesController
 - `app/controllers`, `app/models`, `app/services`, `app/views`
 - `storage/` : documents téléversés, sauvegardes, logs (accès web interdit via `.htaccess`)
