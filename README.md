@@ -65,3 +65,21 @@ Pour un rappel, chargez le modèle avant de modifier le message. Le corps des ra
 Sur une facture non soldée dont l'échéance est passée et dont le statut est envoyée, partielle ou impayée, utiliser **Préparer un rappel**. Le message est modifiable et peut être imprimé ou envoyé par email avec la facture PDF en pièce jointe. Le rappel indique les paiements reçus et le solde à la préparation ; vérifiez-les avant tout envoi ou impression. L'envoi réussi apparaît dans l'historique, mais pas l'impression. La facture et son statut ne sont pas modifiés.
 
 Des frais de 2 % du solde peuvent être ajoutés au rappel en cochant explicitement la case. Vérifiez au préalable les conditions contractuelles et la réglementation applicable, notamment pour les particuliers et le premier rappel : le logiciel ne vérifie pas leur légalité. Ces frais ne sont pas enregistrés dans la facture, ne sont pas suivis dans les paiements et ne s'ajoutent pas automatiquement aux rappels suivants. Lorsque la case est cochée, le QR est retiré du PDF joint car il ne couvre que le solde de la facture. Aucun intérêt n'est calculé.
+# Sauvegardes automatiques
+
+Le script `scripts/backup.php` exporte la structure et les données MySQL dans
+`storage/backups`. Les 30 dernières sauvegardes sont conservées par défaut ;
+la valeur peut être modifiée avec `backup.retention` dans `config/config.php`.
+Les fichiers de
+`storage/documents` ne sont pas inclus.
+
+Sur un serveur Linux, ajouter cette ligne à la crontab de l'utilisateur qui
+dispose des droits d'écriture sur `storage/backups` :
+
+```cron
+0 2 * * * /usr/bin/php /chemin/absolu/vers/mpe/scripts/backup.php >> /chemin/absolu/vers/mpe/storage/backup.log 2>&1
+```
+
+Cette commande lance une sauvegarde chaque jour à 02:00. Remplacer les deux
+chemins par le chemin absolu réel de l'application. Le dossier
+`storage/backups` est créé automatiquement au premier lancement.

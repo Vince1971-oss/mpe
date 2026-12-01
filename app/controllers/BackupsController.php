@@ -21,8 +21,9 @@ class BackupsController extends Controller
 
     public function createAction(): void
     {
-        $name = 'mpe_' . date('Ymd_His') . '.sql';
-        BackupService::dump($this->dir() . '/' . $name);
+        $retention = CONFIG['backup']['retention'] ?? BackupService::DEFAULT_RETENTION;
+        $path = BackupService::create($this->dir(), (int) $retention);
+        $name = basename($path);
         Logger::log('sauvegardes', 'création', $name);
         flash('success', "Sauvegarde $name créée.");
         $this->redirect('backups');
