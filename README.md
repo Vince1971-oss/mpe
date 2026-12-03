@@ -57,7 +57,7 @@ La synchronisation bidirectionnelle porte sur les tâches avec une échéance et
 La connexion utilise OAuth 2.0 et doit être configurée une seule fois par un administrateur :
 
 1. Dans Google Cloud Console, créez un projet, activez **Google Calendar API** et configurez l'écran de consentement OAuth.
-2. Créez un identifiant OAuth de type **Application Web**. Ajoutez comme URI de redirection autorisée l'URL HTTPS exacte de l'application terminant par `index.php?r=settings%2Fgooglecallback` (adaptez le chemin de base). En développement local, HTTP sur `localhost` est accepté.
+2. Créez un identifiant OAuth de type **Application Web**. Ajoutez comme URI de redirection autorisée l'URL HTTPS exacte de l'application terminant par `index.php?r=settings%2Fgooglecallback` (adaptez le chemin de base). L'URL `index.php?r=settings%2Fcalendar` est aussi acceptée comme URI de retour. En développement local, HTTP sur `localhost` est accepté.
 3. Configurez ces variables d'environnement pour PHP :
    - `MPE_GOOGLE_CLIENT_ID` : identifiant OAuth.
    - `MPE_GOOGLE_CLIENT_SECRET` : secret OAuth.

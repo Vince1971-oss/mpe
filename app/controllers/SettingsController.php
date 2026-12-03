@@ -157,6 +157,10 @@ class SettingsController extends Controller
 
     public function calendarAction(): void
     {
+        if (array_key_exists('code', $_GET) || array_key_exists('state', $_GET) || array_key_exists('error', $_GET)) {
+            $this->googlecallbackAction();
+            return;
+        }
         $this->render('admin/settings_google_calendar', [
             'configurationError' => GoogleCalendarService::configurationError(),
             'status' => GoogleCalendarService::calendarStatus(),
@@ -196,6 +200,9 @@ class SettingsController extends Controller
                 throw new RuntimeException('Google n’a pas fourni de code d’autorisation.');
             }
             (new GoogleCalendarService())->connect($code);
+            if (!GoogleCalendarService::isConnected()) {
+                throw new RuntimeException('Google a répondu, mais les informations de connexion n’ont pas été enregistrées. Vérifiez la base de données utilisée par le site.');
+            }
             Logger::log('paramètres', 'connexion', 'Google Calendar');
             flash('success', 'Le compte Google Calendar est connecté. Lancez une synchronisation pour transférer les tâches.');
         } catch (Throwable $e) {
