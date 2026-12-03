@@ -403,6 +403,7 @@ CREATE TABLE tasks (
     assigned_to INT UNSIGNED NULL,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_task_user
         FOREIGN KEY (assigned_to)
@@ -420,6 +421,19 @@ CREATE TABLE tasks (
     INDEX idx_task_echeance(date_echeance),
     INDEX idx_task_assigned(assigned_to)
 
+) ENGINE=InnoDB;
+
+-- Keep links after task purge so the matching Google event can be cancelled rather than re-imported.
+CREATE TABLE google_calendar_task_links (
+    task_id INT UNSIGNED PRIMARY KEY,
+    calendar_id VARCHAR(255) NOT NULL,
+    google_event_id VARCHAR(255) NOT NULL,
+    last_task_hash CHAR(64) NOT NULL,
+    last_google_hash CHAR(64) NOT NULL,
+    google_etag VARCHAR(255) NULL,
+    google_updated_at DATETIME NULL,
+    event_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE KEY uq_google_calendar_event (calendar_id, google_event_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE documents (

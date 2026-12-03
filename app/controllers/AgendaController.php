@@ -25,6 +25,7 @@ class AgendaController extends Controller
         $this->render('suivi/agenda', [
             'first' => $first, 'events' => $events, 'ym' => $ym,
             'prev' => date('Y-m', strtotime('-1 month', $first)), 'next' => date('Y-m', strtotime('+1 month', $first)),
+            'googleCalendarConnected' => is_role('admin') && GoogleCalendarService::isConnected(),
         ]);
     }
 }

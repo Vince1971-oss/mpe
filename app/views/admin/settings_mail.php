@@ -3,6 +3,7 @@
     <li class="nav-item"><a class="nav-link" href="<?= e(url('settings')) ?>">Société</a></li>
     <li class="nav-item"><a class="nav-link active" href="<?= e(url('settings/mail')) ?>">Email (SMTP)</a></li>
     <li class="nav-item"><a class="nav-link" href="<?= e(url('settings/backup')) ?>">Sauvegardes automatiques</a></li>
+    <li class="nav-item"><a class="nav-link" href="<?= e(url('settings/calendar')) ?>">Google Calendar</a></li>
 </ul>
 <form method="post" class="card shadow-sm" style="max-width:760px"><?= csrf_field() ?>
 <div class="card-body"><div class="row g-3">

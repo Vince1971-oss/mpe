@@ -12,6 +12,16 @@ $today = date('Y-m-d');
         <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('agenda', ['m' => $next])) ?>"><i class="bi bi-chevron-right"></i></a>
     </div>
 </div>
+<?php if (is_role('admin')): ?>
+    <div class="d-flex justify-content-end gap-2 mb-3">
+        <a class="btn btn-outline-primary btn-sm" href="<?= e(url('settings/calendar')) ?>"><i class="bi bi-gear"></i> Google Calendar</a>
+        <?php if ($googleCalendarConnected): ?>
+            <form method="post" action="<?= e(url('settings/googlesync')) ?>"><?= csrf_field() ?>
+                <button class="btn btn-primary btn-sm"><i class="bi bi-arrow-repeat"></i> Synchroniser</button>
+            </form>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
 <table class="table table-bordered agenda bg-white">
     <thead class="table-light"><tr><?php foreach (['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as $d): ?><th><?= $d ?></th><?php endforeach; ?></tr></thead>
     <tbody>

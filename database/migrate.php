@@ -94,6 +94,7 @@ echo "recurring_expenses: ok\n";
 require __DIR__ . '/migrate_templates.php';
 require __DIR__ . '/migrate_recurring_invoices.php';
 require __DIR__ . '/migrate_payment_references.php';
+require __DIR__ . '/migrate_google_calendar.php';
 if (!Database::value("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'recurring_expenses' AND COLUMN_NAME = 'frequence'")) {
     Database::pdo()->exec("ALTER TABLE recurring_expenses ADD COLUMN frequence ENUM('hebdomadaire', 'mensuelle', 'trimestrielle', 'semestrielle', 'annuelle') NOT NULL DEFAULT 'mensuelle' AFTER prochaine_echeance");
     echo "Added recurring_expenses.frequence\n";

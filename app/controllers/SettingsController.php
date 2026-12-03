@@ -154,4 +154,87 @@ class SettingsController extends Controller
         }
         $this->redirect('settings/mail');
     }
+
+    public function calendarAction(): void
+    {
+        $this->render('admin/settings_google_calendar', [
+            'configurationError' => GoogleCalendarService::configurationError(),
+            'status' => GoogleCalendarService::calendarStatus(),
+        ]);
+    }
+
+    public function googleconnectAction(): void
+    {
+        $error = GoogleCalendarService::configurationError();
+        if ($error !== null) {
+            flash('danger', $error);
+            $this->redirect('settings/calendar');
+        }
+
+        $state = bin2hex(random_bytes(32));
+        $_SESSION['google_calendar_oauth_state'] = $state;
+        header('Location: ' . GoogleCalendarService::authorizationUrl($state));
+        exit;
+    }
+
+    public function googlecallbackAction(): void
+    {
+        $expectedState = (string) ($_SESSION['google_calendar_oauth_state'] ?? '');
+        unset($_SESSION['google_calendar_oauth_state']);
+        $state = (string) $this->get('state', '');
+        if ($expectedState === '' || !hash_equals($expectedState, $state)) {
+            $this->abort(403, 'La vérification de sécurité Google a échoué. Recommencez la connexion.');
+        }
+        if ($this->get('error')) {
+            flash('danger', 'La connexion à Google Calendar a été annulée ou refusée.');
+            $this->redirect('settings/calendar');
+        }
+
+        try {
+            $code = (string) $this->get('code', '');
+            if ($code === '') {
+                throw new RuntimeException('Google n’a pas fourni de code d’autorisation.');
+            }
+            (new GoogleCalendarService())->connect($code);
+            Logger::log('paramètres', 'connexion', 'Google Calendar');
+            flash('success', 'Le compte Google Calendar est connecté. Lancez une synchronisation pour transférer les tâches.');
+        } catch (Throwable $e) {
+            error_log($e);
+            flash('danger', 'Connexion Google Calendar impossible : ' . $e->getMessage());
+        }
+        $this->redirect('settings/calendar');
+    }
+
+    public function googlesyncAction(): void
+    {
+        if (!$this->isPost()) {
+            $this->abort(405, 'La synchronisation doit être lancée par une requête POST.');
+        }
+        try {
+            $result = (new GoogleCalendarService())->sync();
+            Logger::log('agenda', 'synchronisation', 'Google Calendar');
+            flash('success', sprintf(
+                'Synchronisation terminée : %d tâche(s) importée(s), %d mise(s) à jour, %d exportée(s), %d supprimée(s).',
+                $result['imported'],
+                $result['updated'],
+                $result['exported'],
+                $result['deleted']
+            ));
+        } catch (Throwable $e) {
+            error_log($e);
+            flash('danger', 'Échec de la synchronisation Google Calendar : ' . $e->getMessage());
+        }
+        $this->redirect('agenda');
+    }
+
+    public function googledisconnectAction(): void
+    {
+        if (!$this->isPost()) {
+            $this->abort(405, 'La déconnexion doit être lancée par une requête POST.');
+        }
+        (new GoogleCalendarService())->disconnect();
+        Logger::log('paramètres', 'déconnexion', 'Google Calendar');
+        flash('success', 'Le compte Google Calendar a été déconnecté. Les tâches et l’agenda Google ne sont pas supprimés.');
+        $this->redirect('settings/calendar');
+    }
 }

@@ -50,6 +50,25 @@ Le QR SEPA transmet la communication structurée belge dans son champ libre : ce
 
 Pour une base existante, sauvegardez-la puis exécutez `php database/migrate_recurring_invoices.php` avec `database/recurring_invoices.sql` présent, puis `php database/migrate_payment_references.php` ; ces migrations sont aussi incluses dans `database/migrate.php`.
 
+## Synchronisation Google Calendar
+
+La synchronisation bidirectionnelle porte sur les tâches avec une échéance et un agenda dédié **MPE — Tâches**. Les événements simples créés dans cet agenda deviennent des tâches. Le titre, la description et la date sont synchronisés ; les heures Google ne sont pas conservées, car les tâches MPE ne stockent qu'une date. Les statuts sont signalés par couleur (bleu : à faire, jaune : en cours, vert : terminé). La priorité et l'assignation restent gérées dans MPE. Les tâches sans échéance et les événements récurrents ne sont pas synchronisés. Une suppression Google déplace la tâche dans la corbeille MPE ; une suppression MPE annule l'événement Google. Si une même tâche est modifiée des deux côtés avant la synchronisation, la dernière modification horodatée l'emporte.
+
+La connexion utilise OAuth 2.0 et doit être configurée une seule fois par un administrateur :
+
+1. Dans Google Cloud Console, créez un projet, activez **Google Calendar API** et configurez l'écran de consentement OAuth.
+2. Créez un identifiant OAuth de type **Application Web**. Ajoutez comme URI de redirection autorisée l'URL HTTPS exacte de l'application terminant par `index.php?r=settings%2Fgooglecallback` (adaptez le chemin de base). En développement local, HTTP sur `localhost` est accepté.
+3. Configurez ces variables d'environnement pour PHP :
+   - `MPE_GOOGLE_CLIENT_ID` : identifiant OAuth.
+   - `MPE_GOOGLE_CLIENT_SECRET` : secret OAuth.
+   - `MPE_GOOGLE_REDIRECT_URI` : URI de redirection absolue et strictement identique à celle déclarée dans Google Cloud Console.
+   - `MPE_GOOGLE_TOKEN_KEY` : clé aléatoire d'au moins 32 caractères, par exemple générée avec `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`.
+4. Sauvegardez la base, puis exécutez `php database/migrate.php`. Activez cURL et OpenSSL dans PHP et vérifiez que le site est servi en HTTPS.
+5. Connectez le compte depuis **Paramètres → Google Calendar**, acceptez l'accès, puis lancez une première synchronisation. Celle-ci crée l'agenda dédié et y publie les tâches existantes.
+6. Pour automatiser les changements, planifiez `php scripts/google_calendar_sync.php` toutes les cinq minutes (cron ou Planificateur de tâches). Sans planification, utilisez le bouton **Synchroniser** de l'agenda ou celui des paramètres.
+
+Le jeton de renouvellement OAuth est chiffré avec AES-256-GCM avant d'être stocké en base ; conservez `MPE_GOOGLE_TOKEN_KEY` secrète et sauvegardez-la séparément de la base. Si la clé est perdue ou changée, déconnectez puis reconnectez le compte Google. Les identifiants OAuth restent dans l'environnement et ne sont pas enregistrés dans la base. La portée OAuth demandée est limitée aux agendas secondaires créés par l'application ; MPE n'utilise que son agenda dédié. Déconnecter dans MPE supprime le jeton local et arrête les synchronisations, sans supprimer l'agenda, ses événements ni l'autorisation accordée à l'application dans Google ; cette dernière peut être révoquée dans les paramètres de sécurité du compte Google. En mode de test de l'écran de consentement Google, les jetons peuvent expirer après sept jours.
+
 Les nouvelles factures classiques, y compris celles issues d'un devis, reçoivent automatiquement une communication structurée belge propre à chaque facture. Les factures d'abonnement conservent leur communication propre. Les factures existantes déjà envoyées ne changent pas. Pour attribuer une communication aux anciens brouillons classiques, sauvegardez la base, mettez l'application en maintenance et exécutez `database/migrate_classic_invoice_references.sql` dans phpMyAdmin après la migration des références. Les éventuels conflits sont affichés et les brouillons concernés restent inchangés ; corrigez-les avant de renouveler l'opération. Les brouillons issus d'abonnements et ceux dans la corbeille ne sont pas modifiés.
 
 ## Emails
