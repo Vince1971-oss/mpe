@@ -13,6 +13,70 @@ function assertGoogleCalendar(bool $condition, string $message): void
     }
 }
 
+class Database
+{
+    public static array $settings = [];
+
+    public static function value(string $sql, array $params = [])
+    {
+        return self::$settings[$params[0]] ?? null;
+    }
+
+    public static function query(string $sql, array $params = []): void
+    {
+        self::$settings[$params[0]] = $params[1];
+    }
+}
+
+class GoogleCalendarFakeService extends GoogleCalendarService
+{
+    public array $requests = [];
+    public bool $missingCalendar = false;
+
+    protected function httpRequest(string $method, string $url, array $headers, ?string $body, bool $tokenRequest): array
+    {
+        if ($tokenRequest) {
+            return ['access_token' => 'access-token', 'refresh_token' => 'refresh-token'];
+        }
+        $this->requests[] = [$method, $url, $body === null ? null : json_decode($body, true, 512, JSON_THROW_ON_ERROR)];
+        if ($method === 'GET') {
+            if ($this->missingCalendar) {
+                throw new RuntimeException('Agenda introuvable', 404);
+            }
+            return ['summary' => 'Agenda existant'];
+        }
+        return ['id' => 'new-calendar'];
+    }
+}
+
+class GoogleCalendarTestRedirect extends RuntimeException {}
+
+class GoogleCalendarTestController extends SettingsController
+{
+    protected function redirect(string $route, array $params = []): never
+    {
+        throw new GoogleCalendarTestRedirect($route);
+    }
+
+    protected function abort(int $code, string $msg = ''): never
+    {
+        throw new RuntimeException($msg, $code);
+    }
+}
+
+if (($argv[1] ?? '') === 'oauth-start') {
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_POST = ['calendar_name' => '  Agenda personnalisé  '];
+    register_shutdown_function(static function (): void {
+        echo json_encode([
+            'state' => $_SESSION['google_calendar_oauth_state'] ?? '',
+            'name' => $_SESSION['google_calendar_oauth_name'] ?? '',
+        ], JSON_THROW_ON_ERROR);
+    });
+    (new GoogleCalendarTestController())->googleconnectAction();
+    exit;
+}
+
 $task = [
     'titre' => 'Préparer le dossier',
     'description' => 'Réunir les pièces',
@@ -66,6 +130,56 @@ assertGoogleCalendar(GoogleCalendarService::taskFromEvent([
     'start' => ['date' => '2026-12-15'],
 ], ['titre' => 'Ancien titre', 'description' => 'Ancienne description'])['description'] === '', 'Effacer la description dans Google doit aussi l’effacer dans MPE.');
 assertGoogleCalendar(GoogleCalendarService::configurationError() === null, 'Une configuration OAuth complète doit être acceptée.');
+
+$fakeService = new GoogleCalendarFakeService();
+$fakeService->connect('authorization-code', 'Agenda personnalisé');
+assertGoogleCalendar($fakeService->requests[0][0] === 'POST' && $fakeService->requests[0][2]['summary'] === 'Agenda personnalisé', 'Le nom choisi doit être transmis à Google lors de la création.');
+assertGoogleCalendar(Database::$settings['google_calendar_name'] === 'Agenda personnalisé' && Database::$settings['google_calendar_id'] === 'new-calendar', 'Le nom et l’identifiant de l’agenda créé doivent être enregistrés.');
+
+$fakeService->requests = [];
+$fakeService->connect('authorization-code', 'Autre nom');
+assertGoogleCalendar(count($fakeService->requests) === 1 && $fakeService->requests[0][0] === 'GET', 'Une reconnexion doit réutiliser l’agenda existant.');
+assertGoogleCalendar(Database::$settings['google_calendar_name'] === 'Agenda existant', 'Le nom de l’agenda réutilisé doit provenir de Google.');
+
+$fakeService->requests = [];
+$fakeService->missingCalendar = true;
+$fakeService->connect('authorization-code', 'Agenda de remplacement');
+assertGoogleCalendar(count($fakeService->requests) === 2 && $fakeService->requests[1][2]['summary'] === 'Agenda de remplacement', 'Un agenda supprimé doit être recréé avec le nom choisi.');
+
+$_SERVER['REQUEST_METHOD'] = 'POST';
+foreach (['', '   ', str_repeat('a', 256), "Agenda\ninterdit", ['invalide']] as $invalidName) {
+    $_POST = ['calendar_name' => $invalidName];
+    unset($_SESSION['google_calendar_oauth_state'], $_SESSION['google_calendar_oauth_name']);
+    try {
+        (new GoogleCalendarTestController())->googleconnectAction();
+        throw new RuntimeException('Un nom d’agenda invalide doit être refusé.');
+    } catch (GoogleCalendarTestRedirect $redirect) {
+        assertGoogleCalendar($redirect->getMessage() === 'settings/calendar' && !isset($_SESSION['google_calendar_oauth_state']), 'Un nom invalide ne doit pas démarrer OAuth.');
+    }
+}
+
+$output = [];
+$exitCode = 0;
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' oauth-start', $output, $exitCode);
+$oauthSession = json_decode(implode("\n", $output), true);
+assertGoogleCalendar($exitCode === 0 && ($oauthSession['name'] ?? '') === 'Agenda personnalisé' && strlen($oauthSession['state'] ?? '') === 64, 'OAuth doit conserver le nom choisi et un state en session.');
+
+$_SESSION['google_calendar_oauth_state'] = 'expected-state';
+$_SESSION['google_calendar_oauth_name'] = 'Agenda privé';
+$_GET = ['state' => 'invalid-state'];
+try {
+    (new GoogleCalendarTestController())->googlecallbackAction();
+    throw new RuntimeException('Un state OAuth incorrect doit être refusé.');
+} catch (RuntimeException $error) {
+    assertGoogleCalendar($error->getCode() === 403 && !isset($_SESSION['google_calendar_oauth_state'], $_SESSION['google_calendar_oauth_name']), 'Un retour OAuth invalide doit effacer les données de connexion en attente.');
+}
+
+$configurationError = null;
+$status = ['connected' => false, 'calendar_name' => '', 'last_sync' => ''];
+ob_start();
+require ROOT . '/app/views/admin/settings_google_calendar.php';
+$html = ob_get_clean();
+assertGoogleCalendar(strpos($html, 'name="calendar_name"') !== false && strpos($html, 'name="_token"') !== false && strpos($html, GoogleCalendarService::DEFAULT_CALENDAR_NAME) !== false, 'Le formulaire doit proposer le nom par défaut et un jeton CSRF.');
 
 $service = new GoogleCalendarService();
 $encrypt = new ReflectionMethod($service, 'encryptToken');

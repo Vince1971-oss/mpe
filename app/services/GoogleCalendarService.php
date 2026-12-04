@@ -2,6 +2,7 @@
 
 class GoogleCalendarService
 {
+    public const DEFAULT_CALENDAR_NAME = 'MPE — Tâches';
     private const API_URL = 'https://www.googleapis.com/calendar/v3';
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
     private const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -54,7 +55,7 @@ class GoogleCalendarService
         ]);
     }
 
-    public function connect(string $code): void
+    public function connect(string $code, string $requestedCalendarName = self::DEFAULT_CALENDAR_NAME): void
     {
         self::assertConfigured();
         $tokens = $this->requestToken([
@@ -81,7 +82,7 @@ class GoogleCalendarService
         }
 
         $calendarId = self::readSetting('google_calendar_id');
-        $calendarName = self::readSetting('google_calendar_name') ?: 'MPE — Tâches';
+        $calendarName = self::readSetting('google_calendar_name') ?: self::DEFAULT_CALENDAR_NAME;
         if ($calendarId !== '') {
             try {
                 $calendar = $this->apiRequest('GET', '/calendars/' . rawurlencode($calendarId), [], null, $accessToken);
@@ -96,14 +97,14 @@ class GoogleCalendarService
 
         if ($calendarId === '') {
             $calendar = $this->apiRequest('POST', '/calendars', [], [
-                'summary' => 'MPE — Tâches',
+                'summary' => $requestedCalendarName,
                 'timeZone' => CONFIG['app']['timezone'],
             ], $accessToken);
             $calendarId = (string) ($calendar['id'] ?? '');
             if ($calendarId === '') {
                 throw new RuntimeException('Google a créé un agenda sans fournir son identifiant.');
             }
-            $calendarName = (string) ($calendar['summary'] ?? 'MPE — Tâches');
+            $calendarName = (string) ($calendar['summary'] ?? $requestedCalendarName);
             self::writeSetting('google_calendar_sync_token', '');
         }
 
@@ -584,7 +585,7 @@ class GoogleCalendarService
         return $this->httpRequest($method, $url, $headers, $json, false);
     }
 
-    private function httpRequest(string $method, string $url, array $headers, ?string $body, bool $tokenRequest): array
+    protected function httpRequest(string $method, string $url, array $headers, ?string $body, bool $tokenRequest): array
     {
         $curl = curl_init($url);
         if ($curl === false) {

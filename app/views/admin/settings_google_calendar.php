@@ -27,7 +27,17 @@
     </div>
 <?php else: ?>
     <div class="alert alert-info">La connexion OAuth n’est pas encore établie.</div>
-    <a class="btn btn-primary mb-3" href="<?= e(url('settings/googleconnect')) ?>"><i class="bi bi-google"></i> Connecter Google Calendar</a>
+    <form method="post" action="<?= e(url('settings/googleconnect')) ?>" class="mb-3">
+        <?= csrf_field() ?>
+        <div class="mb-3">
+            <label for="calendar_name" class="form-label">Nom de l’agenda à créer</label>
+            <input type="text" class="form-control" id="calendar_name" name="calendar_name" value="<?= e($status['calendar_name'] ?: GoogleCalendarService::DEFAULT_CALENDAR_NAME) ?>" maxlength="255" required>
+            <?php if ($status['calendar_name'] !== ''): ?>
+                <div class="form-text">L’agenda déjà associé sera réutilisé s’il existe encore ; ce nom ne sera utilisé que si un nouvel agenda doit être créé.</div>
+            <?php endif; ?>
+        </div>
+        <button class="btn btn-primary"><i class="bi bi-google"></i> Connecter Google Calendar</button>
+    </form>
 <?php endif; ?>
 
 <div class="card shadow-sm">

@@ -169,14 +169,25 @@ class SettingsController extends Controller
 
     public function googleconnectAction(): void
     {
+        if (!$this->isPost()) {
+            $this->abort(405, 'La connexion doit être lancée par une requête POST.');
+        }
         $error = GoogleCalendarService::configurationError();
         if ($error !== null) {
             flash('danger', $error);
             $this->redirect('settings/calendar');
         }
 
+        $name = $this->post('calendar_name', '');
+        $name = is_string($name) ? trim($name) : '';
+        if ($name === '' || !mb_check_encoding($name, 'UTF-8') || mb_strlen($name, 'UTF-8') > 255 || preg_match('/[\x00-\x1f\x7f]/', $name)) {
+            flash('danger', 'Le nom de l’agenda doit contenir entre 1 et 255 caractères, sans caractères de contrôle.');
+            $this->redirect('settings/calendar');
+        }
+
         $state = bin2hex(random_bytes(32));
         $_SESSION['google_calendar_oauth_state'] = $state;
+        $_SESSION['google_calendar_oauth_name'] = $name;
         header('Location: ' . GoogleCalendarService::authorizationUrl($state));
         exit;
     }
@@ -184,7 +195,8 @@ class SettingsController extends Controller
     public function googlecallbackAction(): void
     {
         $expectedState = (string) ($_SESSION['google_calendar_oauth_state'] ?? '');
-        unset($_SESSION['google_calendar_oauth_state']);
+        $calendarName = (string) ($_SESSION['google_calendar_oauth_name'] ?? GoogleCalendarService::DEFAULT_CALENDAR_NAME);
+        unset($_SESSION['google_calendar_oauth_state'], $_SESSION['google_calendar_oauth_name']);
         $state = (string) $this->get('state', '');
         if ($expectedState === '' || !hash_equals($expectedState, $state)) {
             $this->abort(403, 'La vérification de sécurité Google a échoué. Recommencez la connexion.');
@@ -199,7 +211,7 @@ class SettingsController extends Controller
             if ($code === '') {
                 throw new RuntimeException('Google n’a pas fourni de code d’autorisation.');
             }
-            (new GoogleCalendarService())->connect($code);
+            (new GoogleCalendarService())->connect($code, $calendarName);
             if (!GoogleCalendarService::isConnected()) {
                 throw new RuntimeException('Google a répondu, mais les informations de connexion n’ont pas été enregistrées. Vérifiez la base de données utilisée par le site.');
             }
